@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚗 SmartPlate AI - License Plate Recognition</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+  * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 20px 0;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        /* Main container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Upload section */
+        .upload-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #f8f9ff, #e8ecff);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: linear-gradient(45deg, #e8ecff, #d8e2ff);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-area.has-file {
+            border-color: #48bb78;
+            background: linear-gradient(45deg, #f0fff4, #e8f8ed);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        .upload-area.has-file .upload-icon {
+            color: #48bb78;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .upload-text {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .upload-subtext {
+            color: #718096;
+            margin-bottom: 30px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: 20px;
+            box-shadow: 0 8px 25px rgba(72, 187, 120, 0.3);
+        }
+
+        .process-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(72, 187, 120, 0.4);
+        }
+
+        .process-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .file-info {
+            background: rgba(72, 187, 120, 0.1);
+            border: 2px solid #48bb78;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        /* Results section */
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .results-header h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 25px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Plate cards */
+        .plates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .plate-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .plate-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .plate-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border: 3px solid #e2e8f0;
+        }
+
+        .plate-info {
+            text-align: center;
+        }
+
+        .plate-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 15px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #e8f5e8, #f0fff0);
+            border-radius: 10px;
+            border: 2px solid #48bb78;
+            letter-spacing: 3px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .confidence-bar {
+            background: #e2e8f0;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #68d391);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-item {
+            background: #f7fafc;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: #718096;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        /* Loading animation */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* No results message */
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .no-results i {
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 20px;
+        }
+
+        .no-results h3 {
+            color: white;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .no-results p {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-section {
+                padding: 20px;
+            }
+            
+            .plates-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Tech specs section */
+        .tech-specs {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 40px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .tech-specs h3 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.5rem;
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .tech-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .tech-item i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #68d391;
+        }
+    </style>
+</head>
+<body>
+  <!-- Animated background particles -->
+  <div class="particles" id="particles"></div>
+
+  <!-- Header -->
+  <div class="header">
+    <h1><i class="fas fa-car"></i> SmartPlate AI</h1>
+    <p class="subtitle">Advanced License Plate Recognition System</p>
+  </div>
+
+  <div class="container">
+    <!-- Upload Section: Image -->
+    <div class="upload-section">
+      <form id="imageForm" method="post" enctype="multipart/form-data">
+        <div class="upload-area" id="imageUploadArea" onclick="document.getElementById('imageInput').click()">
+          <i class="fas fa-cloud-upload-alt upload-icon"></i>
+          <div class="upload-text" id="imageUploadText">Drop your image here or click to browse</div>
+          <div class="upload-subtext">Supports JPG, PNG, JPEG • Max size: 10MB</div>
+          <input type="file" id="imageInput" name="file" class="file-input" accept="image/*" onchange="handleFileSelect(this, 'image')">
+          <button type="button" class="upload-btn" onclick="document.getElementById('imageInput').click()">
+            <i class="fas fa-upload"></i> Choose Image
+          </button>
+          <button type="submit" class="process-btn" id="imageProcessBtn" disabled>
+            <i class="fas fa-magic"></i> Analyze Plates
+          </button>
+        </div>
+        <div class="file-info" id="imageFileInfo">
+          <div class="file-name" id="imageFileName"></div>
+          <div class="file-size" id="imageFileSize"></div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Upload Section: Video -->
+    <div class="upload-section">
+      <form id="videoForm" method="post" enctype="multipart/form-data">
+        <div class="upload-area" id="videoUploadArea" onclick="document.getElementById('videoInput').click()">
+          <i class="fas fa-video upload-icon"></i>
+          <div class="upload-text" id="videoUploadText">Drop your video here or click to browse</div>
+          <div class="upload-subtext">Supports MP4, AVI • Max size: 50MB</div>
+          <input type="file" id="videoInput" name="file" class="file-input" accept="video/*" onchange="handleFileSelect(this, 'video')">
+          <button type="button" class="upload-btn" onclick="document.getElementById('videoInput').click()">
+            <i class="fas fa-upload"></i> Choose Video
+          </button>
+          <button type="submit" class="process-btn" id="videoProcessBtn" disabled>
+            <i class="fas fa-film"></i> Analyze Video
+          </button>
+        </div>
+        <div class="file-info" id="videoFileInfo">
+          <div class="file-name" id="videoFileName"></div>
+          <div class="file-size" id="videoFileSize"></div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <h3>Analyzing...</h3>
+      <p>Our AI is detecting and reading license plates</p>
+    </div>
+
+    <!-- Results: Image -->
+    <div class="results-section" id="imageResultsSection" style="display: none;">
+      <div class="results-header">
+        <h2><i class="fas fa-search"></i> Image Detection Results</h2>
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-number" id="plateCount">0</div>
+            <div class="stat-label">Plates Found</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="avgConfidence">0%</div>
+            <div class="stat-label">Avg Confidence</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number" id="readableCount">0</div>
+            <div class="stat-label">Readable Text</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plates-grid" id="platesGrid"></div>
+
+      <div class="no-results" id="noImageResults" style="display: none;">
+        <i class="fas fa-search-minus"></i>
+        <h3>No License Plates Detected</h3>
+        <p>Try uploading a clearer image with visible license plates</p>
+      </div>
+    </div>
+
+    <!-- Results: Video -->
+    <div class="results-section" id="videoResultsSection" style="display: none;">
+      <div class="results-header">
+        <h2><i class="fas fa-search"></i> Video Detection Results</h2>
+      </div>
+      <div id="videoContainer"></div>
+      <div class="plates-grid" id="videoPlatesGrid"></div>
+    </div>
+
+    <!-- Tech Specifications -->
+    <div class="tech-specs">
+      <h3><i class="fas fa-cogs"></i> Technology Stack</h3>
+      <div class="tech-grid">
+        <div class="tech-item">
+          <i class="fas fa-brain"></i>
+          <h4>YOLOv8 Detection</h4>
+          <p>State-of-the-art object detection for precise license plate localization</p>
+        </div>
+        <div class="tech-item">
+          <i class="fas fa-eye"></i>
+          <h4>Tesseract OCR</h4>
+          <p>Advanced optical character recognition for text extraction</p>
+        </div>
+        <div class="tech-item">
+          <i class="fas fa-server"></i>
+          <h4>Flask Backend</h4>
+          <p>Robust Python web framework for seamless processing</p>
+        </div>
+        <div class="tech-item">
+          <i class="fas fa-image"></i>
+          <h4>OpenCV</h4>
+          <p>Computer vision library for image preprocessing and enhancement</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Create animated particles
+    function createParticles() {
+      const particles = document.getElementById('particles');
+      for (let i = 0; i < 50; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.top = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 6 + 's';
+        particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+        particles.appendChild(particle);
+      }
+    }
+    createParticles();
+
+    // Add click handler for upload area (but not on buttons)
+    document.getElementById('imageUploadArea').addEventListener('click', function(e) {
+      // Only trigger file input if clicking on the area itself, not on buttons
+      if (e.target === this || e.target.classList.contains('upload-icon') || 
+          e.target.classList.contains('upload-text') || e.target.classList.contains('upload-subtext')) {
+        document.getElementById('imageInput').click();
+      }
+    });
+
+    document.getElementById('videoUploadArea').addEventListener('click', function(e) {
+      // Only trigger file input if clicking on the area itself, not on buttons
+      if (e.target === this || e.target.classList.contains('upload-icon') || 
+          e.target.classList.contains('upload-text') || e.target.classList.contains('upload-subtext')) {
+        document.getElementById('videoInput').click();
+      }
+    });
+
+    // Format file size
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Handle file select
+    function handleFileSelect(input, type) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const fileName = file.name;
+        const fileSize = formatFileSize(file.size);
+        
+        // Update UI elements
+        const uploadArea = document.getElementById(type + 'UploadArea');
+        const uploadText = document.getElementById(type + 'UploadText');
+        const processBtn = document.getElementById(type + 'ProcessBtn');
+        const fileInfo = document.getElementById(type + 'FileInfo');
+        const fileNameEl = document.getElementById(type + 'FileName');
+        const fileSizeEl = document.getElementById(type + 'FileSize');
+        
+        // Show file is selected
+        uploadArea.classList.add('has-file');
+        uploadText.textContent = 'File selected - Ready to analyze!';
+        
+        // Enable and show process button
+        processBtn.disabled = false;
+        
+        // Show file info
+        fileNameEl.textContent = fileName;
+        fileSizeEl.textContent = fileSize;
+        fileInfo.classList.add('show');
+      }
+    }
+
+    // Handle image upload
+    document.getElementById("imageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      
+      // Check if file is selected
+      const fileInput = document.getElementById('imageInput');
+      if (!fileInput.files || !fileInput.files[0]) {
+        alert('Please select an image file first');
+        return;
+      }
+      
+      const formData = new FormData(e.target);
+      const loading = document.getElementById("loading");
+      const resultsSection = document.getElementById("imageResultsSection");
+      const platesGrid = document.getElementById("platesGrid");
+      const noResults = document.getElementById("noImageResults");
+
+      loading.style.display = "block";
+      resultsSection.style.display = "none";
+      platesGrid.innerHTML = "";
+      noResults.style.display = "none";
+
+      try {
+        const res = await fetch("/analyze", { method: "POST", body: formData });
+        const data = await res.json();
+
+        loading.style.display = "none";
+        resultsSection.style.display = "block";
+
+        if (!data.results || data.results.length === 0) {
+          noResults.style.display = "block";
+          return;
+        }
+
+        // Stats
+        document.getElementById("plateCount").textContent = data.results.length;
+        const avg = data.results.reduce((sum, p) => sum + p.confidence, 0) / data.results.length;
+        document.getElementById("avgConfidence").textContent = (avg * 100).toFixed(1) + "%";
+        document.getElementById("readableCount").textContent = data.results.filter(p => p.text && p.text !== "N/A").length;
+
+        // Render cards
+        data.results.forEach(p => {
+          const card = document.createElement("div");
+          card.className = "plate-card";
+          card.innerHTML = `
+            <img class="plate-image" src="data:image/jpeg;base64,${p.plate_image}" alt="Plate">
+            <div class="plate-info">
+              <div class="plate-text">${p.text || "N/A"}</div>
+              <div class="confidence-bar">
+                <div class="confidence-fill" style="width:${(p.confidence * 100).toFixed(1)}%"></div>
+              </div>
+              <div class="info-grid">
+                <div class="info-item"><div class="info-label">Confidence</div><div class="info-value">${(p.confidence * 100).toFixed(1)}%</div></div>
+                <div class="info-item"><div class="info-label">BBox</div><div class="info-value">[${p.bbox.join(", ")}]</div></div>
+              </div>
+            </div>`;
+          platesGrid.appendChild(card);
+        });
+      } catch (error) {
+        loading.style.display = "none";
+        alert('Error analyzing image: ' + error.message);
+      }
+    });
+
+    // Handle video upload
+    document.getElementById("videoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      
+      // Check if file is selected
+      const fileInput = document.getElementById('videoInput');
+      if (!fileInput.files || !fileInput.files[0]) {
+        alert('Please select a video file first');
+        return;
+      }
+      
+      const formData = new FormData(e.target);
+      const loading = document.getElementById("loading");
+      const resultsSection = document.getElementById("videoResultsSection");
+      const videoContainer = document.getElementById("videoContainer");
+      const platesGrid = document.getElementById("videoPlatesGrid");
+
+      loading.style.display = "block";
+      resultsSection.style.display = "none";
+      videoContainer.innerHTML = "";
+      platesGrid.innerHTML = "";
+
+      try {
+        const res = await fetch("/analyze_video", { method: "POST", body: formData });
+        const data = await res.json();
+
+        loading.style.display = "none";
+        resultsSection.style.display = "block";
+
+        if (data.video_url) {
+          videoContainer.innerHTML = `
+            <video controls style="width: 100%; max-width: 800px; border-radius: 15px; margin: 0 auto; display: block;">
+              <source src="${data.video_url}" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>`;
+        }
+
+        if (data.frames && data.frames.length > 0) {
+          data.frames.forEach(f => {
+            f.plates.forEach(p => {
+              const card = document.createElement("div");
+              card.className = "plate-card";
+              card.innerHTML = `
+                <div class="plate-info">
+                  <div class="plate-text">${p.text || "N/A"}</div>
+                  <div class="confidence-bar">
+                    <div class="confidence-fill" style="width:${(p.confidence * 100).toFixed(1)}%"></div>
+                  </div>
+                  <div class="info-grid">
+                    <div class="info-item"><div class="info-label">Frame</div><div class="info-value">${f.frame}</div></div>
+                    <div class="info-item"><div class="info-label">Time</div><div class="info-value">${f.timestamp.toFixed(2)}s</div></div>
+                    <div class="info-item"><div class="info-label">Confidence</div><div class="info-value">${(p.confidence * 100).toFixed(1)}%</div></div>
+                    <div class="info-item"><div class="info-label">Detections</div><div class="info-value">${f.detections}</div></div>
+                  </div>
+                </div>`;
+              platesGrid.appendChild(card);
+            });
+          });
+        } else {
+          platesGrid.innerHTML = `
+            <div class="no-results">
+              <i class="fas fa-search-minus"></i>
+              <h3>No License Plates Detected</h3>
+              <p>No plates were found in the video frames</p>
+            </div>`;
+        }
+      } catch (error) {
+        loading.style.display = "none";
+        alert('Error analyzing video: ' + error.message);
+      }
+    });
+  </script>
+</body>
+</html>
